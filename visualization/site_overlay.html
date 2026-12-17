@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Site environment</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #111c30;
+    --line: #1f2c44;
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #f2c14e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+  #app { display: grid; grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 100%; }
+  header { grid-column: 1 / -1; display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap;
+    padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { margin: 0; font-size: 16px; letter-spacing: .2px; }
+  header .status { color: var(--muted); font-size: 12.5px; }
+  .toggles { display: flex; gap: 14px; margin-left: auto; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+  .toggles label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .toggles input { accent-color: var(--accent); }
+  button { font: inherit; font-size: 12.5px; color: var(--ink); background: #1b2740;
+    border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: #33415c; }
+  #stage { position: relative; min-height: 0; }
+  #scene { display: block; width: 100%; height: 100%; }
+  #legend { position: absolute; left: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 5px;
+    padding: 10px 12px; background: rgba(9, 16, 28, .82); border: 1px solid var(--line); border-radius: 8px;
+    font-size: 12px; color: var(--muted); }
+  #legend span { display: flex; align-items: center; gap: 8px; }
+  #legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 14px 16px; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    margin: 0 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  td:nth-child(n+3), th:nth-child(n+3) { text-align: right; }
+  .note { color: var(--muted); font-size: 11.5px; margin-top: 12px; line-height: 1.5; }
+
+  .back-link { margin-left: 12px; font-size: 12.5px; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+  .back-link:hover { color: var(--ink); border-color: #33415c; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Site environment</h1>
+    <span class="status" id="status">loading…</span>
+    <span class="status" id="model-status"></span>
+    <div class="toggles">
+      <label><input type="checkbox" data-layer="site" checked /> site</label>
+      <label><input type="checkbox" data-layer="model" checked /> building mesh</label>
+      <button id="fit">Fit</button>
+    </div>
+    <a class="back-link" href="./index.html">← Model view</a>
+  </header>
+  <main id="stage">
+    <canvas id="scene"></canvas>
+    <div id="legend"></div>
+  </main>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+<script type="module" src="./site_overlay.js"></script>
+</body>
+</html>

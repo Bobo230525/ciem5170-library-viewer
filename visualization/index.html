@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BIM Data and Structural Proxy View</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">IFC planning data package</p>
+      <h1 id="page-title">BIM Data and Structural Proxy View</h1>
+      <p id="source-label" class="subtle">Loading dataset...</p>
+    </div>
+    <div class="summary-grid" aria-label="Dataset summary">
+      <div class="metric"><span>Source elements</span><strong id="metric-source">-</strong></div>
+      <div class="metric"><span>Existing IFC structure</span><strong id="metric-existing-structure">-</strong></div>
+      <div class="metric"><span>Assumed structure</span><strong id="metric-assumed-structure">-</strong></div>
+      <div class="metric"><span>Synthetic proxy</span><strong id="metric-proxy">-</strong></div>
+      <div class="metric"><span>Structure system</span><strong id="metric-structure" class="metric-text">-</strong></div>
+      <div class="metric"><span>Quantities</span><strong id="metric-quantities">-</strong></div>
+      <div class="metric"><span>Relations</span><strong id="metric-relations">-</strong></div>
+      <div class="metric"><span>Gap records</span><strong id="metric-quality">-</strong></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="viewer-shell" aria-label="Three-dimensional model viewer">
+      <div class="viewer-toolbar">
+        <div class="segmented" role="group" aria-label="Model visibility">
+          <button type="button" data-view="overlay" class="active" aria-pressed="true">Overlay</button>
+          <button type="button" data-view="source" aria-pressed="false">Source only</button>
+          <button type="button" data-view="proxy" aria-pressed="false">Structure only</button>
+        </div>
+        <label class="compact-field">
+          Storey
+          <select id="storey-filter">
+            <option value="">All storeys</option>
+          </select>
+        </label>
+        <label class="compact-field">
+          IFC class
+          <select id="class-filter">
+            <option value="">All classes</option>
+          </select>
+        </label>
+        <label class="compact-field">
+          Structure source
+          <select id="structure-source-filter">
+            <option value="">All structure sources</option>
+            <option value="existing_ifc">Existing IFC</option>
+            <option value="assumed_wall_floor">Wall/floor assumption</option>
+            <option value="synthetic_proxy">Synthetic proxy</option>
+          </select>
+        </label>
+        <label class="compact-field range-field">
+          Source opacity <output id="opacity-value">55%</output>
+          <input id="source-opacity" type="range" min="5" max="100" value="55">
+        </label>
+        <button type="button" id="fit-view" class="secondary">Fit model</button>
+        <button type="button" id="site-toggle" class="secondary" aria-pressed="true" title="Site environment: boundary, ring road, gates, hoarding">Site</button>
+        <a class="site-link" href="./site_overlay.html" title="Site layout: boundary, ring road, gates, crane coverage and laydown zones">Site environment →</a>
+      </div>
+
+      <div class="viewer-stage" id="viewer-stage">
+        <canvas id="scene-canvas" aria-label="Interactive 3D view of source IFC and structural proxy"></canvas>
+        <div id="structure-mode-badge" class="structure-mode-badge">Structure source loading...</div>
+        <div id="viewer-message" class="viewer-message" role="status">Loading 3D geometry...</div>
+        <div class="legend" aria-label="Viewer legend">
+          <span><i class="swatch source-swatch"></i> Source IFC</span>
+          <span><i class="swatch door-swatch"></i> Door</span>
+          <span><i class="swatch window-swatch"></i> Window / glazing</span>
+          <span data-structural-legend><i class="swatch source-slab-swatch"></i> Structural slab outline</span>
+          <span data-structural-legend><i class="swatch assumed-swatch"></i> Assumed structure</span>
+          <span data-structural-legend><i class="swatch proxy-swatch"></i> Synthetic proxy</span>
+          <span data-structural-legend><i class="swatch wall-swatch"></i> Structural wall</span>
+          <span data-structural-legend><i class="swatch column-swatch"></i> Column</span>
+          <span data-structural-legend><i class="swatch beam-swatch"></i> Beam</span>
+          <span data-structural-legend><i class="swatch slab-swatch"></i> Slab / roof</span>
+          <span data-structural-legend><i class="swatch subdivision-swatch"></i> Split overlay on source mesh</span>
+          <span data-structural-legend><i class="swatch footing-swatch"></i> Footing</span>
+        </div>
+        <div class="view-help">Drag to orbit · scroll to zoom · right-drag to pan · click an element</div>
+      </div>
+
+      <aside class="inspector" aria-live="polite">
+        <p class="eyebrow">Selection</p>
+        <h2 id="selection-title">No element selected</h2>
+        <dl id="selection-details" class="details-list"></dl>
+        <h3>Related records</h3>
+        <div id="related-records" class="related-list subtle">Click a mesh or a table row.</div>
+      </aside>
+    </section>
+
+    <section class="analysis-shell">
+      <div class="tabs" role="tablist" aria-label="Extracted data">
+        <button type="button" class="active" data-tab="overview">Overview</button>
+        <button type="button" data-tab="elements">Elements</button>
+        <button type="button" data-tab="wallroles">Wall roles</button>
+        <button type="button" data-tab="dependencies">Critical deps</button>
+        <button type="button" data-tab="memberdivision">Member split</button>
+        <button type="button" data-tab="materials">Materials</button>
+        <button type="button" data-tab="quantities">Quantities</button>
+        <button type="button" data-tab="cost">Cost rates</button>
+        <button type="button" data-tab="geometry">Geometry</button>
+        <button type="button" data-tab="relations">Relations</button>
+        <button type="button" data-tab="spatial">Spatial</button>
+        <button type="button" data-tab="contacts">Contacts</button>
+        <button type="button" data-tab="quality">Quality</button>
+        <button type="button" data-tab="assumptions">Assumptions</button>
+        <button type="button" data-tab="categories">IFC categories</button>
+        <button type="button" data-tab="dictionary">Dictionary</button>
+      </div>
+      <div class="table-tools">
+        <label>
+          Search
+          <input id="table-search" type="search" placeholder="GlobalId, name, type, status...">
+        </label>
+        <label class="inline-check">
+          <input id="show-all-fields" type="checkbox">
+          Show all fields
+        </label>
+        <span id="table-count" class="subtle"></span>
+      </div>
+      <div id="overview-panel" class="analysis-panel active">
+        <div class="overview-grid">
+          <section>
+            <h2>Data availability</h2>
+            <div id="availability-list" class="bar-list"></div>
+          </section>
+          <section>
+            <h2>Planning elements by IFC class</h2>
+            <div id="class-list" class="bar-list"></div>
+          </section>
+          <section>
+            <h2>Source IFC data categories</h2>
+            <div id="ifc-category-list" class="bar-list"></div>
+          </section>
+          <section>
+            <h2>Quantity records by type</h2>
+            <div id="quantity-list" class="bar-list"></div>
+          </section>
+          <section>
+            <h2>Quality status</h2>
+            <div id="quality-list" class="bar-list"></div>
+          </section>
+        </div>
+      </div>
+      <div id="elements-panel" class="analysis-panel" hidden></div>
+      <div id="wallroles-panel" class="analysis-panel" hidden></div>
+      <div id="dependencies-panel" class="analysis-panel" hidden></div>
+      <div id="memberdivision-panel" class="analysis-panel" hidden></div>
+      <div id="materials-panel" class="analysis-panel" hidden></div>
+      <div id="quantities-panel" class="analysis-panel" hidden></div>
+      <div id="cost-panel" class="analysis-panel" hidden></div>
+      <div id="geometry-panel" class="analysis-panel" hidden></div>
+      <div id="relations-panel" class="analysis-panel" hidden></div>
+      <div id="spatial-panel" class="analysis-panel" hidden></div>
+      <div id="contacts-panel" class="analysis-panel" hidden></div>
+      <div id="quality-panel" class="analysis-panel" hidden></div>
+      <div id="assumptions-panel" class="analysis-panel" hidden></div>
+      <div id="categories-panel" class="analysis-panel" hidden></div>
+      <div id="dictionary-panel" class="analysis-panel" hidden></div>
+    </section>
+  </main>
+
+  <script>
+    window.addEventListener("error", function (event) {
+      var message = document.getElementById("viewer-message");
+      if (message) {
+        message.hidden = false;
+        message.textContent = "Viewer error: " + (event.message || "script failed to load");
+      }
+    });
+    window.addEventListener("unhandledrejection", function (event) {
+      var message = document.getElementById("viewer-message");
+      if (message) {
+        message.hidden = false;
+        message.textContent = "Viewer error: " + String(event.reason && event.reason.message || event.reason);
+      }
+    });
+  </script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
